@@ -141,10 +141,12 @@ export function MulTableHint({ hint }) {
   );
 }
 
+const resultVisibility = (showResult) => showResult === false ? 'hidden' : undefined;
+
 // Number line: a token hops one unit at a time from the start, arcs drawing in
 // as it goes, a running count underneath, landing on the answer. Teaches
 // counting-on (+) , counting-back (−), and bonds (how many hops to the target).
-export function NumberLineHint({ hint }) {
+export function NumberLineHint({ hint, shownHops, showResult }) {
   const reduce = useReducedMotion();
   const [run, setRun] = useState(0);
   const { start, op } = hint;
@@ -152,6 +154,8 @@ export function NumberLineHint({ hint }) {
   const dir = op === 'sub' ? -1 : 1;
   const end = op === 'bondup' ? hint.target : start + dir * delta;
   const hops = Math.abs(delta);
+  const timed = shownHops !== undefined;
+  const landed = Math.min(shownHops ?? hops, hops);
   const max = Math.max(start, end) + 1;
   const W = 360;
   const PAD = 22;
@@ -198,14 +202,14 @@ export function NumberLineHint({ hint }) {
             <g key={v}>
               <line x1={x(v)} y1={Y - 5} x2={x(v)} y2={Y + 5} stroke="#475569" strokeWidth="1.5" />
               <text x={x(v)} y={Y + 20} textAnchor="middle" fontSize="10" fontFamily="JetBrains Mono"
-                fill={v === start ? '#22D3EE' : v === end ? '#4ADE80' : '#64748b'}
-                fontWeight={v === start || v === end ? 'bold' : 'normal'}>
+                fill={v === start ? '#22D3EE' : v === end && showResult !== false ? '#4ADE80' : '#64748b'}
+                fontWeight={v === start || (v === end && showResult !== false) ? 'bold' : 'normal'}>
                 {v}
               </text>
             </g>
           ))}
           {/* hop arcs draw in sequence */}
-          {lands.slice(1).map((_, i) => {
+          {lands.slice(1, landed + 1).map((_, i) => {
             const x0 = x(lands[i]);
             const x1 = x(lands[i + 1]);
             return (
@@ -218,38 +222,46 @@ export function NumberLineHint({ hint }) {
                 strokeDasharray="0 0"
                 initial={{ pathLength: 0, opacity: 0 }}
                 animate={{ pathLength: 1, opacity: 0.8 }}
-                transition={{ delay: i * HOP, duration: reduce ? 0 : HOP * 0.9 }}
+                transition={{ delay: timed ? 0 : i * HOP, duration: timed ? (reduce ? 0 : 0.16) : HOP * 0.9 }}
               />
             );
           })}
           {/* running hop counter under each landing */}
-          {lands.slice(1).map((v, i) => (
+          {lands.slice(1, landed + 1).map((v, i) => (
             <motion.text
               key={`c${i}`}
               x={x(v)} y={Y - PEAK - 12} textAnchor="middle" fontSize="11" fontWeight="bold"
               fontFamily="JetBrains Mono" fill="#A78BFA"
               initial={{ opacity: 0, y: Y - PEAK }}
               animate={{ opacity: 1 }}
-              transition={{ delay: (i + 1) * HOP - 0.05 }}
+              transition={{ delay: timed ? 0 : (i + 1) * HOP - 0.05 }}
             >
               {i + 1}
             </motion.text>
           ))}
           {/* the hopping token */}
-          <motion.circle
+          {timed ? (
+            <motion.circle
+              key={landed} r="8" fill="#FFE066" stroke="#0e1014" strokeWidth="2"
+              initial={{ cx: x(lands[Math.max(0, landed - 1)]), cy: Y }}
+              animate={{ cx: x(lands[landed]), cy: landed && !reduce ? [Y, Y - PEAK, Y] : Y }}
+              transition={{ duration: reduce ? 0 : 0.16, ease: 'easeInOut' }}
+              style={{ filter: 'drop-shadow(0 0 6px #FFE066)' }}
+            />
+          ) : <motion.circle
             r="8" fill="#FFE066" stroke="#0e1014" strokeWidth="2"
             initial={{ cx: x(start), cy: Y }}
             animate={{ cx, cy }}
             transition={{ duration: total, times: cx.map((_, i) => (cx.length > 1 ? i / (cx.length - 1) : 0)), ease: 'easeInOut' }}
             style={{ filter: 'drop-shadow(0 0 6px #FFE066)' }}
-          />
+          />}
           {/* answer glow on the landing tick */}
-          <motion.circle
+          {showResult !== false && <motion.circle
             cx={x(end)} cy={Y} r="11" fill="none" stroke="#4ADE80" strokeWidth="2.5"
             initial={{ opacity: 0, scale: 0.5 }}
             animate={{ opacity: [0, 1, 0.7], scale: [0.5, 1.3, 1] }}
-            transition={{ delay: total, duration: reduce ? 0 : 0.6 }}
-          />
+            transition={{ delay: timed ? 0 : total, duration: reduce ? 0 : 0.6 }}
+          />}
         </svg>
       </div>
       <div className="flex items-center gap-3">
@@ -257,8 +269,9 @@ export function NumberLineHint({ hint }) {
           key={run}
           className="font-mono text-lg font-bold"
           initial={{ opacity: 0, scale: 0.6 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: total + 0.1 }}
+          animate={{ opacity: showResult === false ? 0 : 1, scale: 1 }}
+          transition={timed ? { duration: reduce ? 0 : 0.16 } : { delay: total + 0.1 }}
+          aria-hidden={showResult === false}
           style={{ color: '#4ADE80', textShadow: '0 0 10px #4ADE8088' }}
         >
           {op === 'bondup' ? `${start} + ${answer} = ${hint.target}` : `${start} ${op === 'sub' ? '−' : '+'} ${hops} = ${answer}`}
@@ -396,23 +409,28 @@ export function CountDots({ n = 5 }) {
 }
 
 // Ten-frame: `filled` cells lit, the rest pulse to show how many more.
-export function TenFrame({ filled = 6, showEq = true }) {
+export function TenFrame({ filled = 6, showEq = true, showResult, emptyCount }) {
   const reduce = useReducedMotion();
   return (
     <div className="flex flex-col items-center gap-3">
       <div className="grid grid-cols-5 gap-1.5 rounded-2xl border border-white/10 bg-white/4 p-2">
-        {Array.from({ length: 10 }, (_, i) => (
-          <motion.span
-            key={i}
-            className="h-9 w-9 rounded-md border-2"
-            style={{ borderColor: '#22D3EE55', background: i < filled ? '#22D3EE66' : 'transparent' }}
-            initial={i < filled ? { scale: 0 } : { opacity: 0.3 }}
-            animate={i < filled ? { scale: 1 } : { opacity: [0.3, 0.8, 0.3] }}
-            transition={i < filled ? { delay: reduce ? 0 : i * 0.12 } : { repeat: Infinity, duration: 1.6, delay: 0.8 }}
-          />
-        ))}
+        {Array.from({ length: 10 }, (_, i) => {
+          const counted = i >= filled && i < filled + (emptyCount ?? 0);
+          const pulsing = i >= filled && emptyCount === undefined;
+          return (
+            <motion.span
+              key={i}
+              className="h-9 w-9 rounded-md border-2"
+              style={{ borderColor: '#22D3EE55', background: i < filled ? '#22D3EE66' : counted ? '#FFE06655' : 'transparent' }}
+              initial={i < filled ? { scale: 0 } : { opacity: 0.3 }}
+              animate={i < filled ? { scale: 1 } : { opacity: pulsing ? [0.3, 0.8, 0.3] : counted ? 1 : 0.3 }}
+              transition={pulsing ? { repeat: Infinity, duration: 1.6, delay: 0.8 }
+                : { delay: reduce || i >= filled ? 0 : i * 0.12 }}
+            />
+          );
+        })}
       </div>
-      {showEq && <p className="font-mono text-base font-bold text-cyan-200">{filled} + {10 - filled} = 10</p>}
+      {showEq && <p className="font-mono text-base font-bold text-cyan-200" style={{ visibility: resultVisibility(showResult) }}>{filled} + {10 - filled} = 10</p>}
     </div>
   );
 }
@@ -420,38 +438,40 @@ export function TenFrame({ filled = 6, showEq = true }) {
 // Combine two groups of blocks into one total.
 // Numberblocks-style: build a real tower of cubes — `a` (green) stacked, then
 // `b` (cyan) stacking on top, counting up to a+b, so the combination is visible.
-export function CombineBlocks({ a = 5, b = 3 }) {
+export function CombineBlocks({ a = 5, b = 3, added, showResult }) {
   const reduce = useReducedMotion();
   const total = a + b;
   const S = 32; // cube size px
-  const Cube = ({ i }) => {
+  function cube(i) {
     const color = i < a ? '#4ADE80' : '#22D3EE';
     return (
       <motion.div
+        key={i}
         initial={{ opacity: 0, y: -26, scale: 0.5 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ delay: reduce ? 0 : i * 0.18, type: 'spring', stiffness: 360, damping: 19 }}
+        transition={{ delay: reduce ? 0 : (added !== undefined && i >= a ? i - a : i) * 0.18,
+          type: 'spring', stiffness: 360, damping: 19 }}
         className="flex items-center justify-center rounded-md font-mono text-sm font-extrabold text-slate-900"
         style={{ width: S, height: S, ...cubeFace(color) }}
       >
         {i + 1}
       </motion.div>
     );
-  };
+  }
   return (
     <div className="flex items-center justify-center gap-6">
       {/* the tower, built bottom-up: green base of `a`, then cyan `b` on top */}
       <div className="flex flex-col-reverse items-center gap-[5px]">
-        {Array.from({ length: total }, (_, i) => (
-          <Cube key={i} i={i} />
-        ))}
+        {Array.from({ length: added === undefined ? total : a + added }, (_, i) => cube(i))}
       </div>
       {/* equation, revealed once the tower is complete */}
       <motion.p
         className="font-mono text-2xl font-extrabold"
         initial={{ opacity: 0, x: -8 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ delay: reduce ? 0 : total * 0.18 + 0.25 }}
+        animate={{ opacity: showResult === false ? 0 : 1, x: 0 }}
+        transition={showResult === undefined ? { delay: reduce ? 0 : total * 0.18 + 0.25 }
+          : { duration: reduce ? 0 : 0.16 }}
+        aria-hidden={showResult === false}
       >
         <span style={{ color: '#4ADE80', textShadow: '0 0 8px #4ADE8088' }}>{a}</span>
         <span className="text-slate-500"> + </span>
@@ -543,7 +563,7 @@ export function ShareGroups({ total = 12, groups = 3, showResult }) {
 }
 
 // Base-ten blocks: `t` ten-rods + `o` unit-blocks build the number.
-export function BaseTenBlocks({ t = 2, o = 3 }) {
+export function BaseTenBlocks({ t = 2, o = 3, showResult }) {
   const reduce = useReducedMotion();
   return (
     <div className="flex flex-col items-center gap-4">
@@ -575,7 +595,7 @@ export function BaseTenBlocks({ t = 2, o = 3 }) {
           ))}
         </div>
       </div>
-      <p className="font-mono text-base font-bold">
+      <p className="font-mono text-base font-bold" style={{ visibility: resultVisibility(showResult) }}>
         <span className="text-cyan-300">{t} ten{t !== 1 ? 's' : ''}</span>
         <span className="text-slate-500"> + </span>
         <span className="text-yellow-300">{o} one{o !== 1 ? 's' : ''}</span>
@@ -624,7 +644,7 @@ export function CompareCards({ a = 42, b = 28 }) {
 // Even/odd: dots arranged two-per-row to show pairs; an odd one is left over.
 // Even/odd: dots pop into a row, then visibly SEPARATE into groups of two. If
 // odd, the last one slides out alone and pulses — "one left over!".
-export function EvenOddDots({ n = 6 }) {
+export function EvenOddDots({ n = 6, paired, showResult }) {
   const reduce = useReducedMotion();
   const odd = n % 2 === 1;
   const popDone = reduce ? 0 : n * 0.12 + 0.3; // when the separation begins
@@ -632,7 +652,7 @@ export function EvenOddDots({ n = 6 }) {
     <div className="flex flex-col items-center gap-6">
       <div className="flex items-center justify-center" style={{ minHeight: 30 }}>
         {Array.from({ length: n }, (_, i) => {
-          const leftover = odd && i === n - 1;
+          const leftover = paired !== false && odd && i === n - 1;
           const startsPair = i % 2 === 0; // a gap opens before each new pair
           const color = leftover ? '#F472B6' : '#A78BFA';
           return (
@@ -642,12 +662,12 @@ export function EvenOddDots({ n = 6 }) {
               style={{ width: 28, height: 28, background: color, boxShadow: `0 0 9px ${color}aa` }}
               initial={{ scale: 0, marginLeft: i === 0 ? 0 : 4 }}
               animate={{
-                scale: leftover ? [0, 1, 1.25, 1] : 1,
-                marginLeft: i === 0 ? 0 : startsPair ? 26 : 4,
+                scale: leftover && !reduce ? (paired === undefined ? [0, 1, 1.25, 1] : [null, 1.25, 1]) : 1,
+                marginLeft: i === 0 ? 0 : startsPair && paired !== false ? 26 : 4,
               }}
               transition={{
                 scale: { delay: reduce ? 0 : i * 0.12, duration: 0.3 },
-                marginLeft: { delay: popDone, duration: 0.55, ease: 'easeOut' },
+                marginLeft: { delay: paired === undefined ? popDone : 0, duration: reduce ? 0 : 0.55, ease: 'easeOut' },
               }}
             />
           );
@@ -656,8 +676,9 @@ export function EvenOddDots({ n = 6 }) {
       <motion.p
         className="font-mono text-lg font-extrabold"
         initial={{ opacity: 0, scale: 0.7 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: popDone + 0.7 }}
+        animate={{ opacity: showResult === false ? 0 : 1, scale: 1 }}
+        transition={showResult === undefined ? { delay: popDone + 0.7 } : { duration: reduce ? 0 : 0.16 }}
+        aria-hidden={showResult === false}
         style={{ color: odd ? '#F472B6' : '#4ADE80', textShadow: `0 0 10px ${odd ? '#F472B6' : '#4ADE80'}88` }}
       >
         {n} is {odd ? 'ODD — one left over!' : 'EVEN — perfect pairs!'}
@@ -758,27 +779,31 @@ export function FractionPieBar({ k = 3, n = 4 }) {
 }
 
 // Equivalent: a/b and (a·m)/(b·m) — same shaded area, finer slices.
-export function EquivFractions({ a = 1, b = 2, m = 2 }) {
+export function EquivFractions({ a = 1, b = 2, m = 2, showResult, showSplit = showResult }) {
   return (
     <div className="flex flex-wrap items-center justify-center gap-5">
       <div className="flex flex-col items-center gap-2">
         <Pie n={b} k={a} size={130} color="#A78BFA" />
         <FracLabel top={a} bottom={b} color="#A78BFA" />
       </div>
-      <span className="font-mono text-4xl text-slate-500">=</span>
+      <span className="font-mono text-4xl text-slate-500" style={{ visibility: resultVisibility(showResult) }}>=</span>
       <div className="flex flex-col items-center gap-2">
-        <Pie n={b * m} k={a * m} size={130} delay={0.3} />
-        <FracLabel top={a * m} bottom={b * m} />
+        <div style={{ visibility: resultVisibility(showSplit) }}>
+          <Pie key={String(showSplit)} n={b * m} k={a * m} size={130} delay={showSplit === undefined ? 0.3 : 0} />
+        </div>
+        <div style={{ visibility: resultVisibility(showResult) }}>
+          <FracLabel top={a * m} bottom={b * m} />
+        </div>
       </div>
     </div>
   );
 }
 
 // Compare: two pies; the larger fraction glows.
-export function CompareFractions({ k1 = 1, n1 = 2, k2 = 1, n2 = 3 }) {
+export function CompareFractions({ k1 = 1, n1 = 2, k2 = 1, n2 = 3, showResult }) {
   const f1 = k1 / n1;
   const big1 = f1 >= k2 / n2;
-  const Card = ({ k, n, win, color }) => (
+  const card = (k, n, win, color) => (
     <motion.div className="flex flex-col items-center gap-2 rounded-2xl border-2 p-3"
       style={{ borderColor: win ? '#4ADE80' : '#ffffff14', boxShadow: win ? '0 0 26px #4ADE8044' : 'none' }}
       animate={{ scale: win ? 1.06 : 1 }}>
@@ -788,15 +813,15 @@ export function CompareFractions({ k1 = 1, n1 = 2, k2 = 1, n2 = 3 }) {
   );
   return (
     <div className="flex items-center justify-center gap-5">
-      <Card k={k1} n={n1} win={big1} color="#FFE066" />
-      <span className="font-mono text-3xl font-bold text-slate-400">{big1 ? '>' : '<'}</span>
-      <Card k={k2} n={n2} win={!big1} color="#F472B6" />
+      {card(k1, n1, showResult !== false && big1, '#FFE066')}
+      <span className="font-mono text-3xl font-bold text-slate-400" style={{ visibility: resultVisibility(showResult) }}>{big1 ? '>' : '<'}</span>
+      {card(k2, n2, showResult !== false && !big1, '#F472B6')}
     </div>
   );
 }
 
 // Add like denominators: pie + pie = pie (the result fills in).
-export function AddFractions({ a = 1, b = 2, n = 4 }) {
+export function AddFractions({ a = 1, b = 2, n = 4, showResult }) {
   const reduce = useReducedMotion();
   const [run, setRun] = useState(0);
   return (
@@ -805,15 +830,18 @@ export function AddFractions({ a = 1, b = 2, n = 4 }) {
         <div className="flex flex-col items-center gap-1"><Pie n={n} k={a} size={92} color="#4ADE80" /><FracLabel top={a} bottom={n} /></div>
         <span className="font-mono text-3xl text-slate-500">+</span>
         <div className="flex flex-col items-center gap-1"><Pie n={n} k={b} size={92} color="#22D3EE" delay={0.2} /><FracLabel top={b} bottom={n} color="#22D3EE" /></div>
-        <span className="font-mono text-3xl text-slate-500">=</span>
-        <div className="flex flex-col items-center gap-1"><Pie n={n} k={a + b} size={92} color="#FFE066" delay={0.5} /><FracLabel top={a + b} bottom={n} color="#FFE066" /></div>
+        <span className="font-mono text-3xl text-slate-500" style={{ visibility: resultVisibility(showResult) }}>=</span>
+        <div className="flex flex-col items-center gap-1" style={{ visibility: resultVisibility(showResult) }}>
+          <Pie key={String(showResult)} n={n} k={a + b} size={92} color="#FFE066" delay={showResult === undefined ? 0.5 : 0} />
+          <FracLabel top={a + b} bottom={n} color="#FFE066" />
+        </div>
       </div>
     </div>
   );
 }
 
 // Rounding: value sits between two anchors; past the midpoint it snaps up.
-export function RoundingLine({ v = 47, unit = 10 }) {
+export function RoundingLine({ v = 47, unit = 10, showResult }) {
   const reduce = useReducedMotion();
   const lo = Math.floor(v / unit) * unit;
   const hi = lo + unit;
@@ -823,6 +851,8 @@ export function RoundingLine({ v = 47, unit = 10 }) {
   const PAD = 30;
   const x = (val) => PAD + ((val - lo) / unit) * (W - 2 * PAD);
   const Y = 70;
+  const offset = x(nearer) - x(v);
+  const snap = showResult === undefined ? (reduce ? offset : [0, 0, offset]) : showResult ? offset : 0;
   return (
     <div className="flex flex-col items-center gap-3">
       <svg width={W} height={108} viewBox={`0 0 ${W} 108`}>
@@ -831,22 +861,28 @@ export function RoundingLine({ v = 47, unit = 10 }) {
         <line x1={x(mid)} y1={Y - 14} x2={x(mid)} y2={Y + 14} stroke="#64748b" strokeWidth="1.5" strokeDasharray="3 3" />
         <text x={x(mid)} y={Y + 28} textAnchor="middle" fontSize="9" fill="#64748b" fontFamily="JetBrains Mono">middle</text>
         {/* anchors */}
-        {[lo, hi].map((a) => (
-          <g key={a}>
-            <line x1={x(a)} y1={Y - 8} x2={x(a)} y2={Y + 8} stroke={a === nearer ? '#4ADE80' : '#94a3b8'} strokeWidth="3" />
-            <text x={x(a)} y={Y - 16} textAnchor="middle" fontSize="13" fontWeight="bold" fontFamily="JetBrains Mono"
-              fill={a === nearer ? '#4ADE80' : '#94a3b8'}>{a}</text>
-          </g>
-        ))}
+        {[lo, hi].map((a) => {
+          const color = showResult !== false && a === nearer ? '#4ADE80' : '#94a3b8';
+          return (
+            <g key={a}>
+              <line x1={x(a)} y1={Y - 8} x2={x(a)} y2={Y + 8} stroke={color} strokeWidth="3" />
+              <text x={x(a)} y={Y - 16} textAnchor="middle" fontSize="13" fontWeight="bold"
+                fontFamily="JetBrains Mono" fill={color}>{a}</text>
+            </g>
+          );
+        })}
         {/* the value, then it snaps to the nearer anchor */}
-        <motion.g initial={{ x: 0 }} animate={{ x: reduce ? x(nearer) - x(v) : [0, 0, x(nearer) - x(v)] }}
-          transition={{ duration: reduce ? 0 : 1.6, times: [0, 0.5, 1] }}>
+        <motion.g initial={{ x: 0 }} animate={{ x: snap }}
+          transition={showResult === undefined ? { duration: reduce ? 0 : 1.6, times: [0, 0.5, 1] }
+            : { duration: reduce ? 0 : 0.22 }}>
           <circle cx={x(v)} cy={Y} r="7" fill="#FFE066" stroke="#0e1014" strokeWidth="2" style={{ filter: 'drop-shadow(0 0 6px #FFE066)' }} />
           <text x={x(v)} y={Y + 26} textAnchor="middle" fontSize="12" fontWeight="bold" fill="#FFE066" fontFamily="JetBrains Mono">{v}</text>
         </motion.g>
       </svg>
       <motion.p className="font-mono text-lg font-bold text-emerald-300"
-        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduce ? 0 : 1.6 }}
+        initial={{ opacity: 0 }} animate={{ opacity: showResult === false ? 0 : 1 }}
+        transition={showResult === undefined ? { delay: reduce ? 0 : 1.6 } : { duration: reduce ? 0 : 0.16 }}
+        aria-hidden={showResult === false}
         style={{ textShadow: '0 0 10px #4ADE8088' }}>
         {v} rounds to {nearer}
       </motion.p>
@@ -910,23 +946,24 @@ export function DecimalGrid({ value = 0.3, color = '#22D3EE', size = 150, delay 
   );
 }
 
-export function CompareDecimals({ a = 0.5, b = 0.45 }) {
+export function CompareDecimals({ a = 0.5, b = 0.45, showResult }) {
   const big = a >= b ? 'a' : 'b';
+  const winner = showResult === false ? null : big;
   return (
     <div className="flex items-center justify-center gap-4">
-      <div style={{ filter: big === 'a' ? 'drop-shadow(0 0 12px #4ADE8088)' : 'none' }}>
-        <DecimalGrid value={a} size={130} color={big === 'a' ? '#4ADE80' : '#94a3b8'} />
+      <div style={{ filter: winner === 'a' ? 'drop-shadow(0 0 12px #4ADE8088)' : 'none' }}>
+        <DecimalGrid value={a} size={130} color={winner === 'a' ? '#4ADE80' : '#94a3b8'} />
       </div>
-      <span className="font-mono text-3xl font-bold text-slate-400">{a >= b ? '>' : '<'}</span>
-      <div style={{ filter: big === 'b' ? 'drop-shadow(0 0 12px #4ADE8088)' : 'none' }}>
-        <DecimalGrid value={b} size={130} color={big === 'b' ? '#4ADE80' : '#94a3b8'} delay={0.3} />
+      <span className="font-mono text-3xl font-bold text-slate-400" style={{ visibility: resultVisibility(showResult) }}>{a >= b ? '>' : '<'}</span>
+      <div style={{ filter: winner === 'b' ? 'drop-shadow(0 0 12px #4ADE8088)' : 'none' }}>
+        <DecimalGrid value={b} size={130} color={winner === 'b' ? '#4ADE80' : '#94a3b8'} delay={0.3} />
       </div>
     </div>
   );
 }
 
 // Add decimals: stacked with the points aligned, sum revealed.
-export function AddDecimals({ a = 1.2, b = 3.4 }) {
+export function AddDecimals({ a = 1.2, b = 3.4, showResult }) {
   const reduce = useReducedMotion();
   const sum = Math.round((a + b) * 10) / 10;
   const Row = ({ val, sign }) => (
@@ -942,7 +979,9 @@ export function AddDecimals({ a = 1.2, b = 3.4 }) {
         <Row val={a} sign="" />
         <Row val={b} sign="+" />
         <div className="my-1 h-[2px] w-full rounded bg-slate-400" />
-        <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduce ? 0 : 1 }} className="flex items-center gap-1">
+        <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: showResult === false ? 0 : 1, y: 0 }}
+          transition={showResult === undefined ? { delay: reduce ? 0 : 1 } : { duration: reduce ? 0 : 0.16 }}
+          aria-hidden={showResult === false} className="flex items-center gap-1">
           <span className="w-5" />
           <span className="font-mono text-3xl font-bold text-emerald-300" style={{ textShadow: '0 0 10px #4ADE8088' }}>{sum.toFixed(1)}</span>
         </motion.div>
@@ -952,7 +991,7 @@ export function AddDecimals({ a = 1.2, b = 3.4 }) {
 }
 
 // ×10 / ÷10: the decimal point hops.
-export function DecimalHop({ from = 3.4, factor = 10, op = '×' }) {
+export function DecimalHop({ from = 3.4, factor = 10, op = '×', showResult }) {
   const reduce = useReducedMotion();
   const result = op === '×' ? from * factor : from / factor;
   const hops = factor === 100 ? 2 : 1;
@@ -968,8 +1007,10 @@ export function DecimalHop({ from = 3.4, factor = 10, op = '×' }) {
         <span className="text-3xl">.</span>
         <span className="text-sm font-extrabold">point hops {hops} {op === '×' ? 'right →' : '← left'}</span>
       </motion.div>
-      <motion.p className="font-mono text-3xl font-bold text-emerald-300" initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: reduce ? 0 : 1 }} style={{ textShadow: '0 0 10px #4ADE8088' }}>
+      <motion.p className="font-mono text-3xl font-bold text-emerald-300" initial={{ opacity: 0, scale: 0.7 }}
+        animate={{ opacity: showResult === false ? 0 : 1, scale: 1 }} aria-hidden={showResult === false}
+        transition={showResult === undefined ? { delay: reduce ? 0 : 1 } : { duration: reduce ? 0 : 0.16 }}
+        style={{ textShadow: '0 0 10px #4ADE8088' }}>
         = {Number.isInteger(result) ? result : result.toFixed(2)}
       </motion.p>
     </div>
@@ -979,7 +1020,7 @@ export function DecimalHop({ from = 3.4, factor = 10, op = '×' }) {
 // ── measure reps (reuse Coin + ClockFace) ───────────────────────────────────
 
 // Coin tray: coins appear biggest-first with a running total.
-export function CoinTray({ coins = [25, 10] }) {
+export function CoinTray({ coins = [25, 10], counted, showResult }) {
   const reduce = useReducedMotion();
   const sorted = [...coins].sort((a, b) => b - a);
   let running = 0;
@@ -991,14 +1032,18 @@ export function CoinTray({ coins = [25, 10] }) {
           return (
             <div key={i} className="flex flex-col items-center gap-1">
               <Coin v={v} delay={i * 0.5} />
-              <motion.span className="font-mono text-xs font-bold text-yellow-200" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduce ? 0 : i * 0.5 + 0.3 }}>
+              <motion.span className="font-mono text-xs font-bold text-yellow-200" initial={{ opacity: 0 }}
+                animate={{ opacity: i < (counted ?? sorted.length) ? 1 : 0 }}
+                aria-hidden={counted !== undefined && i >= counted}
+                transition={counted === undefined ? { delay: reduce ? 0 : i * 0.5 + 0.3 } : { duration: reduce ? 0 : 0.16 }}>
                 {running}¢
               </motion.span>
             </div>
           );
         })}
       </div>
-      <p className="font-mono text-lg font-bold text-emerald-300" style={{ textShadow: '0 0 10px #4ADE8088' }}>
+      <p className="font-mono text-lg font-bold text-emerald-300"
+        style={{ textShadow: '0 0 10px #4ADE8088', visibility: resultVisibility(showResult) }}>
         = {coins.reduce((a, b) => a + b, 0)}¢
       </p>
     </div>
@@ -1017,7 +1062,7 @@ export function ClockRead({ h = 3, m = 30 }) {
   );
 }
 
-export function ElapsedClocks({ h1 = 2, m1 = 0, dh = 1, dm = 30 }) {
+export function ElapsedClocks({ h1 = 2, m1 = 0, dh = 1, dm = 30, showResult }) {
   let h2 = h1 + dh;
   let m2 = m1 + dm;
   if (m2 >= 60) { m2 -= 60; h2 += 1; }
@@ -1028,11 +1073,11 @@ export function ElapsedClocks({ h1 = 2, m1 = 0, dh = 1, dm = 30 }) {
         <ClockFace h={h1} m={m1} size={120} />
         <div className="flex flex-col items-center text-cyan-300">
           <span className="text-2xl">⏳ →</span>
-          <span className="text-sm font-extrabold">{dur}</span>
+          <span className="text-sm font-extrabold" style={{ visibility: resultVisibility(showResult) }}>{dur}</span>
         </div>
         <ClockFace h={h2} m={m2} size={120} />
       </div>
-      <p className="font-mono text-base font-bold text-emerald-300">
+      <p className="font-mono text-base font-bold text-emerald-300" style={{ visibility: resultVisibility(showResult) }}>
         {h1}:{String(m1).padStart(2, '0')} + {dur} = {h2}:{String(m2).padStart(2, '0')}
       </p>
     </div>
@@ -1040,7 +1085,7 @@ export function ElapsedClocks({ h1 = 2, m1 = 0, dh = 1, dm = 30 }) {
 }
 
 // Unit ladder: how a big unit relates to small ones.
-export function UnitLadder({ big = 'm', small = 'cm', per = 100, n = 2 }) {
+export function UnitLadder({ big = 'm', small = 'cm', per = 100, n = 2, showResult }) {
   const reduce = useReducedMotion();
   return (
     <div className="flex flex-col items-center gap-4">
@@ -1052,8 +1097,10 @@ export function UnitLadder({ big = 'm', small = 'cm', per = 100, n = 2 }) {
         </div>
         <span className="font-mono text-2xl font-bold text-yellow-300">{per} {small}</span>
       </div>
-      <motion.p className="font-mono text-lg font-bold text-emerald-300" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-        transition={{ delay: reduce ? 0 : 0.8 }} style={{ textShadow: '0 0 10px #4ADE8088' }}>
+      <motion.p className="font-mono text-lg font-bold text-emerald-300" initial={{ opacity: 0 }}
+        animate={{ opacity: showResult === false ? 0 : 1 }} aria-hidden={showResult === false}
+        transition={showResult === undefined ? { delay: reduce ? 0 : 0.8 } : { duration: reduce ? 0 : 0.16 }}
+        style={{ textShadow: '0 0 10px #4ADE8088' }}>
         {n} {big} = {n * per} {small}
       </motion.p>
     </div>
@@ -1072,7 +1119,7 @@ const polyPts = (n) => {
 };
 
 // Shapes: trace the outline and number each side as you go.
-export function ShapeSides({ sides = 4, name = 'square' }) {
+export function ShapeSides({ sides = 4, name = 'square', showResult }) {
   const reduce = useReducedMotion();
   const pts = polyPts(sides);
   return (
@@ -1092,7 +1139,7 @@ export function ShapeSides({ sides = 4, name = 'square' }) {
           );
         })}
       </svg>
-      <div className="flex flex-col items-center">
+      <div className="flex flex-col items-center" style={{ visibility: resultVisibility(showResult) }}>
         <span className="font-mono text-3xl font-bold text-purple-300">{sides}</span>
         <span className="text-xs font-extrabold text-slate-400">sides → {name}</span>
       </div>
@@ -1171,11 +1218,13 @@ function UnitGrid({ w, h, mode }) {
 }
 
 // Perimeter: trace the edge and add up the four sides.
-export function PerimeterTrace({ w = 3, h = 2 }) {
+export function PerimeterTrace({ w = 3, h = 2, showResult }) {
   return (
     <div className="flex flex-col items-center gap-4">
       <UnitGrid w={w} h={h} mode="perimeter" />
-      <motion.p className="font-mono text-base font-bold text-yellow-200" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }}>
+      <motion.p className="font-mono text-base font-bold text-yellow-200" initial={{ opacity: 0 }}
+        animate={{ opacity: showResult === false ? 0 : 1 }} aria-hidden={showResult === false}
+        transition={showResult === undefined ? { delay: 0.7 } : { duration: 0.16 }}>
         {w} + {h} + {w} + {h} = {2 * (w + h)}
       </motion.p>
     </div>
@@ -1183,11 +1232,13 @@ export function PerimeterTrace({ w = 3, h = 2 }) {
 }
 
 // Area: fill every square inside; rows × columns.
-export function AreaFill({ w = 3, h = 2 }) {
+export function AreaFill({ w = 3, h = 2, showResult }) {
   return (
     <div className="flex flex-col items-center gap-4">
       <UnitGrid w={w} h={h} mode="area" />
-      <motion.p className="font-mono text-base font-bold text-emerald-300" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }}
+      <motion.p className="font-mono text-base font-bold text-emerald-300" initial={{ opacity: 0 }}
+        animate={{ opacity: showResult === false ? 0 : 1 }} aria-hidden={showResult === false}
+        transition={showResult === undefined ? { delay: 0.7 } : { duration: 0.16 }}
         style={{ textShadow: '0 0 10px #4ADE8088' }}>
         {w} × {h} = {w * h} squares
       </motion.p>
@@ -1196,15 +1247,16 @@ export function AreaFill({ w = 3, h = 2 }) {
 }
 
 // Volume: cube layers stack up; (l×w) per layer × height.
-export function VolumeLayers({ l = 3, w = 2, h = 2 }) {
+export function VolumeLayers({ l = 3, w = 2, h = 2, layers, showResult }) {
   const reduce = useReducedMotion();
   const s = 24;
   return (
     <div className="flex items-center gap-8">
       <div className="relative" style={{ width: l * s + h * 9 + 16, height: w * s + h * 11 + 16 }}>
-        {Array.from({ length: h }, (_, layer) => (
+        {Array.from({ length: layers ?? h }, (_, layer) => (
           <motion.div key={layer} className="absolute grid"
-            initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduce ? 0 : layer * 0.6 }}
+            initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: reduce || layers !== undefined ? 0 : layer * 0.6 }}
             style={{ left: layer * 9, bottom: layer * 11, gridTemplateColumns: `repeat(${l}, ${s}px)`, zIndex: layer }}>
             {Array.from({ length: l * w }, (_, i) => (
               <span key={i} className="border border-purple-300/60 bg-purple-400/30" style={{ width: s, height: s, boxShadow: 'inset -3px -3px 0 rgba(0,0,0,0.25)' }} />
@@ -1212,7 +1264,7 @@ export function VolumeLayers({ l = 3, w = 2, h = 2 }) {
           </motion.div>
         ))}
       </div>
-      <div className="flex flex-col items-center">
+      <div className="flex flex-col items-center" style={{ visibility: resultVisibility(showResult) }}>
         <span className="font-mono text-2xl font-bold text-purple-300">{l * w * h}</span>
         <span className="text-xs font-extrabold text-slate-400">{l * w} × {h} cubes</span>
       </div>

@@ -8,8 +8,8 @@ export const GEOMETRY_GALAXY = {
     title: 'Name the Shapes',
     sections: [
       { id: 'tri', label: 'Triangle', beats: [
-        b('lsh-1', { kind: 'shape', key: 'tri', sides: 3, name: 'triangle' }),
-        b('lsh-2', { kind: 'shape', key: 'tri', sides: 3, name: 'triangle' }),
+        b('lsh-1', { kind: 'shape', key: 'tri', sides: 3, name: 'triangle', cues: [] }),
+        b('lsh-2', { kind: 'shape', key: 'tri', sides: 3, name: 'triangle', cues: [1.06] }),
       ] },
       { id: 'sq', label: 'Square', beats: [b('lsh-3', { kind: 'shape', key: 'sq', sides: 4, name: 'square' })] },
       { id: 'pent', label: 'Pentagon', beats: [b('lsh-4', { kind: 'shape', key: 'pent', sides: 5, name: 'pentagon' })] },
@@ -43,8 +43,8 @@ export const GEOMETRY_GALAXY = {
     title: 'Perimeter',
     sections: [
       { id: 'edge', label: 'Around the edge', beats: [
-        b('lpe-1', { kind: 'perimeter', key: 'p32', w: 3, h: 2 }),
-        b('lpe-2', { kind: 'perimeter', key: 'p32', w: 3, h: 2 }),
+        b('lpe-1', { kind: 'perimeter', key: 'p32', w: 3, h: 2, cues: [] }),
+        b('lpe-2', { kind: 'perimeter', key: 'p32', w: 3, h: 2, cues: [4.46] }),
       ] },
       { id: 'go', label: 'Your turn', beats: [b('lpe-3', { kind: 'perimeter', key: 'p43', w: 4, h: 3 })] },
     ],
@@ -53,8 +53,8 @@ export const GEOMETRY_GALAXY = {
     title: 'Area',
     sections: [
       { id: 'fill', label: 'Fill it', beats: [
-        b('lar-1', { kind: 'area', key: 'ar32', w: 3, h: 2 }),
-        b('lar-2', { kind: 'area', key: 'ar32', w: 3, h: 2 }),
+        b('lar-1', { kind: 'area', key: 'ar32', w: 3, h: 2, cues: [] }),
+        b('lar-2', { kind: 'area', key: 'ar32', w: 3, h: 2, cues: [2.18] }),
       ] },
       { id: 'go', label: 'Your turn', beats: [b('lar-3', { kind: 'area', key: 'ar43', w: 4, h: 3 })] },
     ],
@@ -63,8 +63,8 @@ export const GEOMETRY_GALAXY = {
     title: 'Volume',
     sections: [
       { id: 'stack', label: 'Stack cubes', beats: [
-        b('lvo-1', { kind: 'volume', key: 'v322', l: 3, w: 2, h: 2 }),
-        b('lvo-2', { kind: 'volume', key: 'v322', l: 3, w: 2, h: 2 }),
+        b('lvo-1', { kind: 'volume', key: 'v322', l: 3, w: 2, h: 2, cues: [], layers: 1 }),
+        b('lvo-2', { kind: 'volume', key: 'v322', l: 3, w: 2, h: 2, cues: [2.57, 3.94], layers: 1, cueChanges: [{ layers: 2 }] }),
       ] },
       { id: 'go', label: 'Your turn', beats: [b('lvo-3', { kind: 'volume', key: 'v223', l: 2, w: 2, h: 3 })] },
     ],

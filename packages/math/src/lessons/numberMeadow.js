@@ -63,17 +63,17 @@ export const NUMBER_MEADOW = {
     sections: [
       { id: 'what', label: 'Ten-frame', beats: [b('lbnd-1', { kind: 'tenframe', key: 'tf0', filled: 0, showEq: false })] },
       { id: 'six', label: 'Six', beats: [
-        b('lbnd-2', { kind: 'tenframe', key: 'tf6', filled: 6 }),
-        b('lbnd-3', { kind: 'tenframe', key: 'tf6', filled: 6 }),
-        b('lbnd-4', { kind: 'tenframe', key: 'tf6', filled: 6 }),
+        b('lbnd-2', { kind: 'tenframe', key: 'tf6', filled: 6, cues: [], emptyCount: 0 }),
+        b('lbnd-3', { kind: 'tenframe', key: 'tf6', filled: 6, cues: [2.18, 2.83, 4.02, 5.32], countEmpty: true, showResult: false }),
+        b('lbnd-4', { kind: 'tenframe', key: 'tf6', filled: 6, cues: [1.01], emptyCount: 4 }),
       ] },
       { id: 'seven', label: 'Seven', beats: [
-        b('lbnd-5', { kind: 'tenframe', key: 'tf7', filled: 7 }),
-        b('lbnd-6', { kind: 'tenframe', key: 'tf7', filled: 7 }),
+        b('lbnd-5', { kind: 'tenframe', key: 'tf7', filled: 7, cues: [], emptyCount: 0 }),
+        b('lbnd-6', { kind: 'tenframe', key: 'tf7', filled: 7, cues: [3.28], emptyCount: 3 }),
       ] },
       { id: 'two', label: 'Two', beats: [
-        b('lbnd-7', { kind: 'tenframe', key: 'tf2', filled: 2 }),
-        b('lbnd-8', { kind: 'tenframe', key: 'tf2', filled: 2 }),
+        b('lbnd-7', { kind: 'tenframe', key: 'tf2', filled: 2, cues: [], emptyCount: 0 }),
+        b('lbnd-8', { kind: 'tenframe', key: 'tf2', filled: 2, cues: [2.57], emptyCount: 8 }),
       ] },
       { id: 'go', label: 'Your turn', beats: [b('lbnd-9', { kind: 'tenframe', key: 'tf10', filled: 10, showEq: false })] },
     ],
@@ -85,16 +85,16 @@ export const NUMBER_MEADOW = {
     title: 'Adding to 20',
     sections: [
       { id: 'together', label: 'Put together', beats: [
-        b('ladd-1', { kind: 'combine', key: 'c43', a: 4, b: 3 }),
-        b('ladd-2', { kind: 'combine', key: 'c43', a: 4, b: 3 }),
+        b('ladd-1', { kind: 'combine', key: 'c43', a: 4, b: 3, cues: [], added: 0 }),
+        b('ladd-2', { kind: 'combine', key: 'c43', a: 4, b: 3, cues: [0.99, 3.09], added: 0, cueChanges: [{ added: 3 }] }),
       ] },
       { id: 'bigger', label: 'A bigger one', beats: [
-        b('ladd-3', { kind: 'combine', key: 'c85', a: 8, b: 5 }),
-        b('ladd-4', { kind: 'combine', key: 'c85', a: 8, b: 5 }),
+        b('ladd-3', { kind: 'combine', key: 'c85', a: 8, b: 5, cues: [2.91], added: 0, cueChanges: [{ added: 5 }], showResult: false }),
+        b('ladd-4', { kind: 'combine', key: 'c85', a: 8, b: 5, cues: [1.08], added: 5 }),
       ] },
       { id: 'counton', label: 'Count on', beats: [
-        b('ladd-5', { kind: 'numberline', key: 'nl', hint: { kind: 'numberline', start: 9, op: 'add', delta: 4 } }),
-        b('ladd-6', { kind: 'numberline', key: 'nl', hint: { kind: 'numberline', start: 9, op: 'add', delta: 4 } }),
+        b('ladd-5', { kind: 'numberline', key: 'nl', hint: { kind: 'numberline', start: 9, op: 'add', delta: 4 }, cues: [] }),
+        b('ladd-6', { kind: 'numberline', key: 'nl', hint: { kind: 'numberline', start: 9, op: 'add', delta: 4 }, cues: [0.02, 0.64, 1.84, 3.2, 7.08] }),
       ] },
       { id: 'go', label: 'Your turn', beats: [b('ladd-7', { kind: 'big', key: 'plus', text: '➕', color: '#22d3ee' })] },
     ],
@@ -113,8 +113,8 @@ export const NUMBER_MEADOW = {
         b('lsub-4', { kind: 'takeaway', key: 't104', a: 10, b: 4, removed: 4, cues: [0.12] }),
       ] },
       { id: 'hopback', label: 'Hop back', beats: [
-        b('lsub-5', { kind: 'numberline', key: 'nl', hint: { kind: 'numberline', start: 12, op: 'sub', delta: 5 } }),
-        b('lsub-6', { kind: 'numberline', key: 'nl', hint: { kind: 'numberline', start: 12, op: 'sub', delta: 5 } }),
+        b('lsub-5', { kind: 'numberline', key: 'nl', hint: { kind: 'numberline', start: 12, op: 'sub', delta: 5 }, cues: [] }),
+        b('lsub-6', { kind: 'numberline', key: 'nl', hint: { kind: 'numberline', start: 12, op: 'sub', delta: 5 }, cues: [0.02, 0.66, 1.28, 1.82, 2.24, 4.91] }),
       ] },
       { id: 'go', label: 'Your turn', beats: [b('lsub-7', { kind: 'big', key: 'minus', text: '➖', color: '#fb923c' })] },
     ],
