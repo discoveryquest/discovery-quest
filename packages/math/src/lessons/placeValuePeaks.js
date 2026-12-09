@@ -9,9 +9,9 @@ export const PLACE_VALUE_PEAKS = {
     title: 'Tens & Ones',
     sections: [
       { id: 'build', label: 'Build 23', beats: [
-        b('lpv-1', { kind: 'baseten', key: 'bt23', t: 2, o: 3 }),
-        b('lpv-2', { kind: 'baseten', key: 'bt23', t: 2, o: 3 }),
-        b('lpv-3', { kind: 'baseten', key: 'bt23', t: 2, o: 3 }),
+        b('lpv-1', { kind: 'baseten', key: 'bt23', t: 2, o: 3, cues: [] }),
+        b('lpv-2', { kind: 'baseten', key: 'bt23', t: 2, o: 3, cues: [] }),
+        b('lpv-3', { kind: 'baseten', key: 'bt23', t: 2, o: 3, cues: [1.87] }),
       ] },
       { id: 'forty', label: 'Forty', beats: [
         b('lpv-4', { kind: 'baseten', key: 'bt40', t: 4, o: 0 }),
@@ -60,12 +60,12 @@ export const PLACE_VALUE_PEAKS = {
     title: 'Even or Odd',
     sections: [
       { id: 'even8', label: 'Even', beats: [
-        b('leo-1', { kind: 'evenodd', key: 'e8', n: 8 }),
-        b('leo-2', { kind: 'evenodd', key: 'e8', n: 8 }),
+        b('leo-1', { kind: 'evenodd', key: 'e8', n: 8, cues: [], paired: false }),
+        b('leo-2', { kind: 'evenodd', key: 'e8', n: 8, cues: [0.97, 1.9], paired: false, cueChanges: [{ paired: true }] }),
       ] },
       { id: 'odd7', label: 'Odd', beats: [
-        b('leo-3', { kind: 'evenodd', key: 'e7', n: 7 }),
-        b('leo-4', { kind: 'evenodd', key: 'e7', n: 7 }),
+        b('leo-3', { kind: 'evenodd', key: 'e7', n: 7, cues: [1.2], paired: false, cueChanges: [{ paired: true }], showResult: false }),
+        b('leo-4', { kind: 'evenodd', key: 'e7', n: 7, cues: [0.59], paired: true }),
       ] },
       { id: 'even6', label: 'Even again', beats: [b('leo-5', { kind: 'evenodd', key: 'e6', n: 6 })] },
       { id: 'go', label: 'Your turn', beats: [b('leo-6', { kind: 'evenodd', key: 'e6b', n: 6 })] },

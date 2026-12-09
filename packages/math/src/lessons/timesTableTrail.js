@@ -29,10 +29,10 @@ export const TIMES_TABLE_TRAIL = {
   'times-2510': {
     title: 'Tables 2, 5, 10',
     sections: [
-      { id: 'what', label: 'The table', beats: [b('ltt-1', { kind: 'table', key: 't5', n: 5, reveal: 3 })] },
+      { id: 'what', label: 'The table', beats: [b('ltt-1', { kind: 'table', key: 't5', n: 5, reveal: 0, cues: [] })] },
       { id: 'fives', label: 'Fives', beats: [
-        b('ltt-2', { kind: 'table', key: 't5', n: 5, reveal: 6 }),
-        b('ltt-3', { kind: 'table', key: 't5', n: 5, reveal: 10 }),
+        b('ltt-2', { kind: 'table', key: 't5', n: 5, reveal: 0, cues: [6.94, 7.98, 9.18], cueChanges: [{ reveal: 1 }, { reveal: 2 }, { reveal: 3 }] }),
+        b('ltt-3', { kind: 'table', key: 't5', n: 5, reveal: 3, cues: [0.04, 0.92, 2.86], cueChanges: [{ reveal: 4 }, { reveal: 5 }, { reveal: 10 }] }),
       ] },
       { id: 'twos', label: 'Twos', beats: [b('ltt-4', { kind: 'table', key: 't2', n: 2, reveal: 4 })] },
       { id: 'tens', label: 'Tens', beats: [

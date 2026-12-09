@@ -188,7 +188,7 @@ export function StoryWords({ words = [], revealed = 0 }) {
 }
 
 // ── the times table for n, revealing one fact at a time (skip-counting) ──
-export function TableRow({ n = 2, reveal = 0 }) {
+export function TableRow({ n = 2, reveal = 0, hideUnrevealedAnswers = false }) {
   return (
     <div className="flex flex-col items-center gap-1.5">
       {Array.from({ length: 10 }, (_, i) => {
@@ -203,7 +203,8 @@ export function TableRow({ n = 2, reveal = 0 }) {
             style={{ color: active ? '#fde047' : '#cbd5e1' }}
           >
             <span>{n} × {k}</span><span className="text-slate-500">=</span>
-            <span className="font-extrabold" style={{ textShadow: active ? '0 0 10px #fde04788' : 'none' }}>{n * k}</span>
+            <span className="font-extrabold" style={{ textShadow: active ? '0 0 10px #fde04788' : 'none',
+              visibility: hideUnrevealedAnswers && !shown ? 'hidden' : undefined }}>{n * k}</span>
           </motion.div>
         );
       })}
@@ -309,28 +310,31 @@ export function BigNum({ text = '', color = '#fde047' }) {
 
 export function renderLessonView(view, _beat, cueCount = 0) {
   if (!view) return null;
-  const v = view;
-  const showResult = v.cues ? cueCount > 0 : undefined;
+  // Cue changes accumulate on the same scene. The default reveal is on the
+  // last cue, so a setup beat with an empty cue list keeps its answer hidden.
+  const v = view.cueChanges ? Object.assign({}, view, ...view.cueChanges.slice(0, cueCount)) : view;
+  const showResult = v.showResult ?? (v.cues ? cueCount > 0 && cueCount === v.cues.length : undefined);
   switch (v.kind) {
     case 'objects': return <CountObjects emoji={v.emoji} n={v.n} highlight={v.highlight ?? -1} numeral={v.numeral ?? null} />;
     case 'compare': return <CompareMouth emoji={v.emoji} left={v.left} right={v.right} sign={v.sign ?? null} />;
     case 'column': return <ColumnGrid top={v.top} bottom={v.bottom} op={v.op} result={v.result} carry={v.carry} active={v.active} />;
     case 'story': return <StoryWords words={v.words} revealed={v.revealed ?? 0} />;
-    case 'table': return <TableRow n={v.n} reveal={v.reveal ?? 0} />;
+    case 'table': return <TableRow n={v.n} reveal={v.reveal ?? 0} hideUnrevealedAnswers={Boolean(v.cues)} />;
     case 'big': return <BigNum text={v.text} color={v.color} />;
     case 'placedigits': return <PlaceDigits value={v.value} />;
     case 'longdiv': return <LongDivision divisor={v.divisor} dividend={v.dividend} quotient={v.quotient} quoSteps={v.quoSteps} rows={v.rows} step={v.step} />;
-    case 'tenframe': return <TenFrame filled={v.filled} showEq={v.showEq ?? true} />;
-    case 'combine': return <CombineBlocks a={v.a} b={v.b} />;
+    case 'tenframe': return <TenFrame filled={v.filled} showEq={v.showEq ?? true} showResult={showResult}
+      emptyCount={v.countEmpty ? cueCount : v.emptyCount} />;
+    case 'combine': return <CombineBlocks a={v.a} b={v.b} added={v.added} showResult={showResult} />;
     case 'takeaway': {
       if (!v.cues) return <TakeAwayBlocks a={v.a} b={v.b} />;
       const steps = (v.removed ?? 0) + cueCount;
       return <TakeAwayBlocks a={v.a} b={v.b} removed={Math.min(steps, v.b)} showResult={steps > v.b} />;
     }
-    case 'numberline': return <NumberLineHint hint={v.hint} />;
-    case 'baseten': return <BaseTenBlocks t={v.t} o={v.o} />;
+    case 'numberline': return <NumberLineHint hint={v.hint} shownHops={v.cues ? cueCount : undefined} showResult={showResult} />;
+    case 'baseten': return <BaseTenBlocks t={v.t} o={v.o} showResult={showResult} />;
     case 'comparecards': return <CompareCards a={v.a} b={v.b} />;
-    case 'evenodd': return <EvenOddDots n={v.n} />;
+    case 'evenodd': return <EvenOddDots n={v.n} paired={v.paired} showResult={showResult} />;
     case 'skip': return <SkipHops step={v.step} count={v.count} hops={v.cues ? cueCount : undefined} />;
     case 'array': return <ArrayModel a={v.a} b={v.b} showResult={showResult} />;
     case 'groups': return <ShareGroups total={v.total} groups={v.groups} showResult={showResult} />;
@@ -338,24 +342,24 @@ export function renderLessonView(view, _beat, cueCount = 0) {
     case 'multable': return <MulTableHint hint={v.hint} />;
     case 'fracpie': return <FractionPieBar k={v.k} n={v.n} />;
     case 'fracbar': return <FractionBar n={v.n} k={v.k} />;
-    case 'equiv': return <EquivFractions a={v.a} b={v.b} m={v.m} />;
-    case 'compfrac': return <CompareFractions k1={v.k1} n1={v.n1} k2={v.k2} n2={v.n2} />;
-    case 'addfrac': return <AddFractions a={v.a} b={v.b} n={v.n} />;
-    case 'roundline': return <RoundingLine v={v.v} unit={v.unit} />;
+    case 'equiv': return <EquivFractions a={v.a} b={v.b} m={v.m} showSplit={v.showSplit} showResult={showResult} />;
+    case 'compfrac': return <CompareFractions k1={v.k1} n1={v.n1} k2={v.k2} n2={v.n2} showResult={showResult} />;
+    case 'addfrac': return <AddFractions a={v.a} b={v.b} n={v.n} showResult={showResult} />;
+    case 'roundline': return <RoundingLine v={v.v} unit={v.unit} showResult={showResult} />;
     case 'decgrid': return <DecimalGrid value={v.value} />;
-    case 'compdec': return <CompareDecimals a={v.a} b={v.b} />;
-    case 'adddec': return <AddDecimals a={v.a} b={v.b} />;
-    case 'dechop': return <DecimalHop from={v.from} factor={v.factor} op={v.op} />;
-    case 'coins': return <CoinTray coins={v.coins} />;
+    case 'compdec': return <CompareDecimals a={v.a} b={v.b} showResult={showResult} />;
+    case 'adddec': return <AddDecimals a={v.a} b={v.b} showResult={showResult} />;
+    case 'dechop': return <DecimalHop from={v.from} factor={v.factor} op={v.op} showResult={showResult} />;
+    case 'coins': return <CoinTray coins={v.coins} counted={v.cues ? cueCount : undefined} showResult={showResult} />;
     case 'clock': return <ClockRead h={v.h} m={v.m} />;
-    case 'elapsed': return <ElapsedClocks h1={v.h1} m1={v.m1} dh={v.dh} dm={v.dm} />;
-    case 'unitladder': return <UnitLadder big={v.big} small={v.small} per={v.per} n={v.n} />;
-    case 'shape': return <ShapeSides sides={v.sides} name={v.name} />;
+    case 'elapsed': return <ElapsedClocks h1={v.h1} m1={v.m1} dh={v.dh} dm={v.dm} showResult={showResult} />;
+    case 'unitladder': return <UnitLadder big={v.big} small={v.small} per={v.per} n={v.n} showResult={showResult} />;
+    case 'shape': return <ShapeSides sides={v.sides} name={v.name} showResult={showResult} />;
     case 'symmetry': return <SymmetryFold emoji={v.emoji} />;
     case 'angle': return <AngleSweep deg={v.deg} />;
-    case 'perimeter': return <PerimeterTrace w={v.w} h={v.h} />;
-    case 'area': return <AreaFill w={v.w} h={v.h} />;
-    case 'volume': return <VolumeLayers l={v.l} w={v.w} h={v.h} />;
+    case 'perimeter': return <PerimeterTrace w={v.w} h={v.h} showResult={showResult} />;
+    case 'area': return <AreaFill w={v.w} h={v.h} showResult={showResult} />;
+    case 'volume': return <VolumeLayers l={v.l} w={v.w} h={v.h} layers={v.layers} showResult={showResult} />;
     default: return null;
   }
 }

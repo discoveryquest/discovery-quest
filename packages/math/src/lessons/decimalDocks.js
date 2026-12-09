@@ -20,8 +20,8 @@ export const DECIMAL_DOCKS = {
     title: 'Compare Decimals',
     sections: [
       { id: 'which', label: 'Which is bigger', beats: [
-        b('lcd-1', { kind: 'compdec', key: 'c5045', a: 0.5, b: 0.45 }),
-        b('lcd-2', { kind: 'compdec', key: 'c5045', a: 0.5, b: 0.45 }),
+        b('lcd-1', { kind: 'compdec', key: 'c5045', a: 0.5, b: 0.45, cues: [] }),
+        b('lcd-2', { kind: 'compdec', key: 'c5045', a: 0.5, b: 0.45, cues: [1.12] }),
       ] },
       { id: 'go', label: 'Your turn', beats: [b('lcd-3', { kind: 'compdec', key: 'c7068', a: 0.7, b: 0.68 })] },
     ],
@@ -30,8 +30,8 @@ export const DECIMAL_DOCKS = {
     title: 'Add & Subtract',
     sections: [
       { id: 'lineup', label: 'Line up points', beats: [
-        b('lad-1', { kind: 'adddec', key: 'a1234', a: 1.2, b: 3.4 }),
-        b('lad-2', { kind: 'adddec', key: 'a1234', a: 1.2, b: 3.4 }),
+        b('lad-1', { kind: 'adddec', key: 'a1234', a: 1.2, b: 3.4, cues: [] }),
+        b('lad-2', { kind: 'adddec', key: 'a1234', a: 1.2, b: 3.4, cues: [5.42] }),
       ] },
       { id: 'go', label: 'Your turn', beats: [b('lad-3', { kind: 'adddec', key: 'a2513', a: 2.5, b: 1.3 })] },
     ],
@@ -40,8 +40,8 @@ export const DECIMAL_DOCKS = {
     title: '× and ÷ by 10, 100',
     sections: [
       { id: 'times', label: '× 10', beats: [
-        b('lpw-1', { kind: 'dechop', key: 'hx', from: 3.4, factor: 10, op: '×' }),
-        b('lpw-2', { kind: 'dechop', key: 'hx', from: 3.4, factor: 10, op: '×' }),
+        b('lpw-1', { kind: 'dechop', key: 'hx', from: 3.4, factor: 10, op: '×', cues: [] }),
+        b('lpw-2', { kind: 'dechop', key: 'hx', from: 3.4, factor: 10, op: '×', cues: [2.52] }),
       ] },
       { id: 'divide', label: '÷ 10', beats: [b('lpw-3', { kind: 'dechop', key: 'hd', from: 3.4, factor: 10, op: '÷' })] },
       { id: 'go', label: 'Your turn', beats: [b('lpw-4', { kind: 'dechop', key: 'hx100', from: 3.4, factor: 100, op: '×' })] },

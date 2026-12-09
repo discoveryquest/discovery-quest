@@ -10,7 +10,8 @@ export const MULTIPLICATION_MOUNTAIN = {
     title: 'Multiply ×1 Digit',
     sections: [
       { id: 'setup', label: 'Set it up', beats: [b('llm-1', col('m1', { top: 23, bottom: 4 }))] },
-      { id: 'ones', label: 'Ones', beats: [b('llm-2', col('m1', { top: 23, bottom: 4, result: '2', carry: { 1: '1' }, active: 0 }))] },
+      { id: 'ones', label: 'Ones', beats: [b('llm-2', col('m1', { top: 23, bottom: 4, active: 0, cues: [5.16, 6.24],
+        cueChanges: [{ result: '2' }, { carry: { 1: '1' } }] }))] },
       { id: 'tens', label: 'Tens', beats: [
         b('llm-3', col('m1', { top: 23, bottom: 4, result: '92', carry: { 1: '1' }, active: 1 })),
         b('llm-4', col('m1', { top: 23, bottom: 4, result: '92', carry: { 1: '1' } })),
@@ -36,7 +37,7 @@ export const MULTIPLICATION_MOUNTAIN = {
     title: 'Long Division',
     sections: [
       { id: 'setup', label: 'Set it up', beats: [b('lld-1', ld(0))] },
-      { id: 'd1', label: 'Divide', beats: [b('lld-2', ld(1))] },
+      { id: 'd1', label: 'Divide', beats: [b('lld-2', { ...ld(0), cues: [3.96], cueChanges: [{ step: 1 }] })] },
       { id: 'm1', label: 'Multiply', beats: [b('lld-3', ld(2))] },
       { id: 's1', label: 'Subtract & bring', beats: [b('lld-4', ld(4))] },
       { id: 'd2', label: 'Divide again', beats: [b('lld-5', ld(5))] },

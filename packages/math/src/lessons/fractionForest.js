@@ -21,8 +21,8 @@ export const FRACTION_FOREST = {
     title: 'Equivalent Fractions',
     sections: [
       { id: 'half', label: 'Half', beats: [
-        b('leq-1', { kind: 'equiv', key: 'eq12', a: 1, b: 2, m: 2 }),
-        b('leq-2', { kind: 'equiv', key: 'eq12', a: 1, b: 2, m: 2 }),
+        b('leq-1', { kind: 'equiv', key: 'eq12', a: 1, b: 2, m: 2, cues: [] }),
+        b('leq-2', { kind: 'equiv', key: 'eq12', a: 1, b: 2, m: 2, cues: [1.24, 3.02], showSplit: false, cueChanges: [{ showSplit: true }] }),
         b('leq-3', { kind: 'equiv', key: 'eq12', a: 1, b: 2, m: 2 }),
       ] },
       { id: 'third', label: 'Third', beats: [b('leq-4', { kind: 'equiv', key: 'eq13', a: 1, b: 3, m: 2 })] },
@@ -34,8 +34,8 @@ export const FRACTION_FOREST = {
     title: 'Compare Fractions',
     sections: [
       { id: 'pieces', label: 'Piece size', beats: [
-        b('lcf-1', { kind: 'compfrac', key: 'c1213', k1: 1, n1: 2, k2: 1, n2: 3 }),
-        b('lcf-2', { kind: 'compfrac', key: 'c1213', k1: 1, n1: 2, k2: 1, n2: 3 }),
+        b('lcf-1', { kind: 'compfrac', key: 'c1213', k1: 1, n1: 2, k2: 1, n2: 3, cues: [] }),
+        b('lcf-2', { kind: 'compfrac', key: 'c1213', k1: 1, n1: 2, k2: 1, n2: 3, cues: [2.08] }),
       ] },
       { id: 'samebottom', label: 'Same bottom', beats: [b('lcf-3', { kind: 'compfrac', key: 'c3525', k1: 3, n1: 5, k2: 2, n2: 5 })] },
       { id: 'go', label: 'Your turn', beats: [b('lcf-4', { kind: 'compfrac', key: 'c1214', k1: 1, n1: 2, k2: 1, n2: 4 })] },
@@ -46,13 +46,13 @@ export const FRACTION_FOREST = {
     title: 'Add Fractions',
     sections: [
       { id: 'like', label: 'Same bottom', beats: [
-        b('laf-1', { kind: 'addfrac', key: 'a124', a: 1, b: 2, n: 4 }),
-        b('laf-2', { kind: 'addfrac', key: 'a124', a: 1, b: 2, n: 4 }),
+        b('laf-1', { kind: 'addfrac', key: 'a124', a: 1, b: 2, n: 4, cues: [] }),
+        b('laf-2', { kind: 'addfrac', key: 'a124', a: 1, b: 2, n: 4, cues: [2.04] }),
       ] },
-      { id: 'like2', label: 'Another', beats: [b('laf-3', { kind: 'addfrac', key: 'a215', a: 2, b: 1, n: 5 })] },
+      { id: 'like2', label: 'Another', beats: [b('laf-3', { kind: 'addfrac', key: 'a215', a: 2, b: 1, n: 5, cues: [3.36] })] },
       { id: 'unlike', label: 'Make them match', beats: [
         b('laf-4', { kind: 'equiv', key: 'eqm', a: 1, b: 2, m: 2 }),
-        b('laf-5', { kind: 'addfrac', key: 'a214', a: 2, b: 1, n: 4 }),
+        b('laf-5', { kind: 'addfrac', key: 'a214', a: 2, b: 1, n: 4, cues: [5.5] }),
       ] },
       { id: 'go', label: 'Your turn', beats: [b('laf-6', { kind: 'addfrac', key: 'a124b', a: 1, b: 2, n: 4 })] },
     ],
