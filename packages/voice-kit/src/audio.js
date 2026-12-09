@@ -61,7 +61,10 @@ let utteranceToken = 0;
 let playingAudio = null; // the clip currently playing, for duration-aware callers
 const voiceBusy = () => utterance !== null;
 export const isSpeaking = voiceBusy;
-export const currentClipTime = () => playingAudio?.currentTime ?? null;
+export function currentClipTime(key) {
+  if (key !== undefined && playingAudio !== audioCache[key]) return null;
+  return playingAudio?.currentTime ?? null;
+}
 // Duration (seconds) of the clip playing right now, once its metadata has loaded;
 // null when silent or not yet known. Lets the lesson engine advance a beat off the
 // clip's real length (with `ended` as the precise early-out) instead of a flat cap.

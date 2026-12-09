@@ -104,12 +104,13 @@ export const NUMBER_MEADOW = {
     title: 'Taking Away',
     sections: [
       { id: 'takeaway', label: 'Take away', beats: [
-        b('lsub-1', { kind: 'takeaway', key: 't83', a: 8, b: 3 }),
-        b('lsub-2', { kind: 'takeaway', key: 't83', a: 8, b: 3 }),
+        b('lsub-1', { kind: 'takeaway', key: 't83', a: 8, b: 3, cues: [] }),
+        // Remove blocks on "take away three", then reveal the equation on "five".
+        b('lsub-2', { kind: 'takeaway', key: 't83', a: 8, b: 3, cues: [1.24, 1.53, 1.82, 2.39] }),
       ] },
       { id: 'another', label: 'Another', beats: [
-        b('lsub-3', { kind: 'takeaway', key: 't104', a: 10, b: 4 }),
-        b('lsub-4', { kind: 'takeaway', key: 't104', a: 10, b: 4 }),
+        b('lsub-3', { kind: 'takeaway', key: 't104', a: 10, b: 4, cues: [2.24, 2.46, 2.68, 2.9] }),
+        b('lsub-4', { kind: 'takeaway', key: 't104', a: 10, b: 4, removed: 4, cues: [0.12] }),
       ] },
       { id: 'hopback', label: 'Hop back', beats: [
         b('lsub-5', { kind: 'numberline', key: 'nl', hint: { kind: 'numberline', start: 12, op: 'sub', delta: 5 } }),

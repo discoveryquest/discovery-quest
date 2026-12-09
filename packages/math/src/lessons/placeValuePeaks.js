@@ -38,18 +38,19 @@ export const PLACE_VALUE_PEAKS = {
 
   'skip-counting': {
     title: 'Skip Counting',
+    // Start each hop just before its number in Luna's recorded count.
     sections: [
       { id: 'fives', label: 'By 5s', beats: [
-        b('lskip-1', { kind: 'skip', key: 's5', step: 5, count: 4 }),
-        b('lskip-2', { kind: 'skip', key: 's5', step: 5, count: 4 }),
+        b('lskip-1', { kind: 'skip', key: 's5', step: 5, count: 4, cues: [] }),
+        b('lskip-2', { kind: 'skip', key: 's5', step: 5, count: 4, cues: [0.02, 0.47, 1.08, 2.12] }),
       ] },
       { id: 'twos', label: 'By 2s', beats: [
-        b('lskip-3', { kind: 'skip', key: 's2', step: 2, count: 5 }),
-        b('lskip-4', { kind: 'skip', key: 's2', step: 2, count: 5 }),
+        b('lskip-3', { kind: 'skip', key: 's2', step: 2, count: 5, cues: [] }),
+        b('lskip-4', { kind: 'skip', key: 's2', step: 2, count: 5, cues: [0.02, 0.23, 0.49, 0.82, 1.24] }),
       ] },
       { id: 'tens', label: 'By 10s', beats: [
-        b('lskip-5', { kind: 'skip', key: 's10', step: 10, count: 5 }),
-        b('lskip-6', { kind: 'skip', key: 's10', step: 10, count: 5 }),
+        b('lskip-5', { kind: 'skip', key: 's10', step: 10, count: 5, cues: [] }),
+        b('lskip-6', { kind: 'skip', key: 's10', step: 10, count: 5, cues: [0.02, 0.46, 1, 1.49, 1.94] }),
       ] },
       { id: 'go', label: 'Your turn', beats: [b('lskip-7', { kind: 'skip', key: 's5b', step: 5, count: 4 })] },
     ],

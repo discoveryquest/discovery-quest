@@ -307,9 +307,10 @@ export function BigNum({ text = '', color = '#fde047' }) {
   );
 }
 
-export function renderLessonView(view) {
+export function renderLessonView(view, _beat, cueCount = 0) {
   if (!view) return null;
   const v = view;
+  const showResult = v.cues ? cueCount > 0 : undefined;
   switch (v.kind) {
     case 'objects': return <CountObjects emoji={v.emoji} n={v.n} highlight={v.highlight ?? -1} numeral={v.numeral ?? null} />;
     case 'compare': return <CompareMouth emoji={v.emoji} left={v.left} right={v.right} sign={v.sign ?? null} />;
@@ -321,15 +322,19 @@ export function renderLessonView(view) {
     case 'longdiv': return <LongDivision divisor={v.divisor} dividend={v.dividend} quotient={v.quotient} quoSteps={v.quoSteps} rows={v.rows} step={v.step} />;
     case 'tenframe': return <TenFrame filled={v.filled} showEq={v.showEq ?? true} />;
     case 'combine': return <CombineBlocks a={v.a} b={v.b} />;
-    case 'takeaway': return <TakeAwayBlocks a={v.a} b={v.b} />;
+    case 'takeaway': {
+      if (!v.cues) return <TakeAwayBlocks a={v.a} b={v.b} />;
+      const steps = (v.removed ?? 0) + cueCount;
+      return <TakeAwayBlocks a={v.a} b={v.b} removed={Math.min(steps, v.b)} showResult={steps > v.b} />;
+    }
     case 'numberline': return <NumberLineHint hint={v.hint} />;
     case 'baseten': return <BaseTenBlocks t={v.t} o={v.o} />;
     case 'comparecards': return <CompareCards a={v.a} b={v.b} />;
     case 'evenodd': return <EvenOddDots n={v.n} />;
-    case 'skip': return <SkipHops step={v.step} count={v.count} />;
-    case 'array': return <ArrayModel a={v.a} b={v.b} />;
-    case 'groups': return <ShareGroups total={v.total} groups={v.groups} />;
-    case 'repeatadd': return <RepeatedAddition a={v.a} b={v.b} run={v.run ?? 0} />;
+    case 'skip': return <SkipHops step={v.step} count={v.count} hops={v.cues ? cueCount : undefined} />;
+    case 'array': return <ArrayModel a={v.a} b={v.b} showResult={showResult} />;
+    case 'groups': return <ShareGroups total={v.total} groups={v.groups} showResult={showResult} />;
+    case 'repeatadd': return <RepeatedAddition a={v.a} b={v.b} run={v.run ?? 0} showResult={showResult} />;
     case 'multable': return <MulTableHint hint={v.hint} />;
     case 'fracpie': return <FractionPieBar k={v.k} n={v.n} />;
     case 'fracbar': return <FractionBar n={v.n} k={v.k} />;

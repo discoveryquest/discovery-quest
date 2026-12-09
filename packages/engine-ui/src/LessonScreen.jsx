@@ -1,13 +1,13 @@
 // LessonScreen — the lesson engine (see docs/specs/2026-06-13-lesson-engine-design.md).
 // A lesson is a sequence of BEATS; each beat speaks one line while one visual is on
-// screen, and we advance to the next beat when that line FINISHES — so the animation is
-// always in sync with the narration. Content-agnostic: the app supplies the lesson data
-// + a `renderView(view)` that turns a beat's `view` into a node.
+// screen, and we advance to the next beat when that line finishes.
+// The course supplies the lesson data and a `renderView(view, beat, cueCount)`.
 //
 //   lesson = { title, sections: [ { id, label, beats: [ { say, caption?, view, advance? } ] } ] }
 //   beat.advance: 'narration' (default — when the clip ends) | <ms> (for silent beats)
 //   beat.view:    { kind, key?, ...props }  — `key` groups beats that share one scene so
 //                 the visual persists (and animates) across them; a new key cross-fades.
+//   view.cues:    optional cue times in seconds of the beat's audio clip.
 
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
@@ -30,6 +30,7 @@ export default function LessonScreen({ lesson, renderView, onDone, onClose, auto
   const [done, setDone] = useState(initialPosition?.done ?? false);
   const [paused, setPaused] = useState(initialPosition?.paused ?? false);
   const [autoRunning, setAutoRunning] = useState(false); // Waze-style auto-advance in progress
+  const [viewCue, setViewCue] = useState(null);
 
   // narrate the current beat (also runs on replay/jump). Hush first so a beat's line
   // always starts fresh — never queues behind a previous line that ran long.
@@ -48,27 +49,41 @@ export default function LessonScreen({ lesson, renderView, onDone, onClose, auto
     // via the section bar or "Let's practice!" (e.g. a tap-to-hear sound board).
     if (beat.advance === 'hold') return;
     const fixed = typeof beat.advance === 'number' ? beat.advance : null;
+    const cues = beat.view?.cues ?? [];
+    const timed = cues.length > 0;
     const startedAt = Date.now();
     const MIN = 1100; // even a one-word beat lingers a touch
-    let lastTime = currentClipTime();
+    let lastTime = null;
     let lastProgress = startedAt;
+    let playedAudio = false;
+    let cueCount = 0;
     let advanceT;
     const poll = setInterval(() => {
       const el = Date.now() - startedAt;
       // Respect the actual playback rate and buffering. Elapsed wall time
       // can overtake a perfectly healthy clip when a learner slows Luna down.
-      const mediaTime = currentClipTime();
+      const mediaTime = currentClipTime(timed ? beat.say : undefined);
       if (mediaTime !== lastTime) {
         lastTime = mediaTime;
         lastProgress = Date.now();
       }
       const stalled = Date.now() - lastProgress > 16000;
-      const ready = fixed != null ? el >= fixed : el > MIN && (!isSpeaking() || stalled);
+      if (timed) {
+        // Follow the clip through slow playback and buffering. Use elapsed
+        // time for silent lessons and complete the visual if audio stops early.
+        playedAudio ||= mediaTime > 0;
+        const cueTime = stalled || (mediaTime === null && playedAudio) ? Infinity : mediaTime ?? el / 1000;
+        const previous = cueCount;
+        while (cueCount < cues.length && cues[cueCount] <= cueTime) cueCount += 1;
+        if (cueCount !== previous) setViewCue({ beat: i, replay, count: cueCount });
+      }
+      const beatComplete = !isSpeaking() && cueCount === cues.length;
+      const ready = fixed != null ? el >= fixed : el > MIN && (beatComplete || stalled);
       if (ready) {
         clearInterval(poll);
         advanceT = setTimeout(() => (i < beats.length - 1 ? setI(i + 1) : setDone(true)), reduce ? 120 : 320);
       }
-    }, 120);
+    }, timed ? 30 : 120);
     return () => {
       clearInterval(poll);
       clearTimeout(advanceT);
@@ -98,6 +113,7 @@ export default function LessonScreen({ lesson, renderView, onDone, onClose, auto
     return null;
   }
   const beat = beats[i];
+  const cueCount = viewCue?.beat === i && viewCue.replay === replay ? viewCue.count : 0;
 
   function replayAll() {
     hushAll();
@@ -113,6 +129,11 @@ export default function LessonScreen({ lesson, renderView, onDone, onClose, auto
     setI(target);
     setDone(false);
     setPaused(false);
+  }
+  function togglePause() {
+    // Resuming replays the current line, so its visual cues must replay too.
+    if (paused && beat.view?.cues?.length) setReplay((n) => n + 1);
+    setPaused(!paused);
   }
 
   return (
@@ -150,7 +171,7 @@ export default function LessonScreen({ lesson, renderView, onDone, onClose, auto
                 transition={{ duration: 0.3 }}
                 className="w-full"
               >
-                {renderView(beat.view, beat)}
+                {renderView(beat.view, beat, cueCount)}
               </motion.div>
             </AnimatePresence>
           </div>
@@ -169,7 +190,7 @@ export default function LessonScreen({ lesson, renderView, onDone, onClose, auto
             <button
               type="button"
               aria-label={done ? 'Watch again' : paused ? 'Play' : 'Pause'}
-              onClick={() => (done ? replayAll() : setPaused((p) => !p))}
+              onClick={done ? replayAll : togglePause}
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10"
             >
               {done ? <RotateCcw size={16} /> : paused ? <Play size={16} className="fill-slate-200" /> : <Pause size={16} className="fill-slate-200" />}

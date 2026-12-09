@@ -11,16 +11,16 @@ export const TIMES_TABLE_TRAIL = {
     title: 'Groups & Arrays',
     sections: [
       { id: 'groups', label: 'Equal groups', beats: [
-        b('lmul-1', { kind: 'repeatadd', key: 'ra34', a: 3, b: 4 }),
-        b('lmul-2', { kind: 'repeatadd', key: 'ra34', a: 3, b: 4 }),
+        b('lmul-1', { kind: 'repeatadd', key: 'ra34', a: 3, b: 4, cues: [] }),
+        b('lmul-2', { kind: 'repeatadd', key: 'ra34', a: 3, b: 4, cues: [2.18] }),
       ] },
       { id: 'array', label: 'A rectangle', beats: [
-        b('lmul-3', { kind: 'array', key: 'ar34', a: 3, b: 4 }),
-        b('lmul-4', { kind: 'array', key: 'ar34', a: 3, b: 4 }),
+        b('lmul-3', { kind: 'array', key: 'ar34', a: 3, b: 4, cues: [] }),
+        b('lmul-4', { kind: 'array', key: 'ar34', a: 3, b: 4, cues: [1.47] }),
       ] },
       { id: 'fast', label: 'Another', beats: [
-        b('lmul-5', { kind: 'repeatadd', key: 'ra25', a: 2, b: 5 }),
-        b('lmul-6', { kind: 'repeatadd', key: 'ra25', a: 2, b: 5 }),
+        b('lmul-5', { kind: 'repeatadd', key: 'ra25', a: 2, b: 5, cues: [] }),
+        b('lmul-6', { kind: 'repeatadd', key: 'ra25', a: 2, b: 5, cues: [1.31] }),
       ] },
       { id: 'go', label: 'Your turn', beats: [b('lmul-7', { kind: 'array', key: 'ar25', a: 2, b: 5 })] },
     ],
@@ -69,13 +69,13 @@ export const TIMES_TABLE_TRAIL = {
     title: 'Division Facts',
     sections: [
       { id: 'share', label: 'Share fairly', beats: [
-        b('ldiv-1', { kind: 'groups', key: 'g123', total: 12, groups: 3 }),
-        b('ldiv-2', { kind: 'groups', key: 'g123', total: 12, groups: 3 }),
+        b('ldiv-1', { kind: 'groups', key: 'g123', total: 12, groups: 3, cues: [] }),
+        b('ldiv-2', { kind: 'groups', key: 'g123', total: 12, groups: 3, cues: [0.9] }),
       ] },
       { id: 'opposite', label: 'Opposite of ×', beats: [b('ldiv-3', { kind: 'multable', key: 'mt34', hint: { kind: 'multable', row: 3, col: 4, mode: 'div' } })] },
       { id: 'use', label: 'Use the table', beats: [
-        b('ldiv-4', { kind: 'groups', key: 'g153', total: 15, groups: 5 }),
-        b('ldiv-5', { kind: 'groups', key: 'g153', total: 15, groups: 5 }),
+        b('ldiv-4', { kind: 'groups', key: 'g153', total: 15, groups: 5, cues: [] }),
+        b('ldiv-5', { kind: 'groups', key: 'g153', total: 15, groups: 5, cues: [4.3] }),
       ] },
       { id: 'go', label: 'Your turn', beats: [b('ldiv-6', { kind: 'multable', key: 'mt53', hint: { kind: 'multable', row: 5, col: 3, mode: 'div' } })] },
     ],
