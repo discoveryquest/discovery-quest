@@ -272,7 +272,7 @@ export function NumberLineHint({ hint }) {
 
 // Repeated addition: `a` groups of `b` blocks appear one group at a time, with
 // a running sum — multiplication as fast adding.
-export function RepeatedAddition({ a, b, run = 0 }) {
+export function RepeatedAddition({ a, b, run = 0, showResult }) {
   const reduce = useReducedMotion();
   const STEP = reduce ? 0 : 0.7;
   return (
@@ -306,9 +306,10 @@ export function RepeatedAddition({ a, b, run = 0 }) {
       <motion.p
         key={run}
         className="font-mono text-lg font-bold text-emerald-300"
+        aria-hidden={showResult === false}
         initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: a * STEP }}
+        animate={{ opacity: showResult === false ? 0 : 1 }}
+        transition={showResult === undefined ? { delay: a * STEP } : { duration: reduce ? 0 : 0.16 }}
         style={{ textShadow: '0 0 10px #4ADE8088' }}
       >
         {Array.from({ length: a }, () => b).join(' + ')} = {a * b}
@@ -318,7 +319,7 @@ export function RepeatedAddition({ a, b, run = 0 }) {
 }
 
 // Array model: an a×b rectangle of dots fills in, then the total counts up.
-export function ArrayModel({ a, b }) {
+export function ArrayModel({ a, b, showResult = true }) {
   const reduce = useReducedMotion();
   return (
     <div className="flex flex-col items-center gap-4">
@@ -342,7 +343,8 @@ export function ArrayModel({ a, b }) {
         </div>
       </div>
       <span className="font-mono text-sm font-bold text-yellow-300">{b} in each row</span>
-      <p className="font-mono text-lg font-bold text-emerald-300" style={{ textShadow: '0 0 10px #4ADE8088' }}>
+      <p className="font-mono text-lg font-bold text-emerald-300"
+        style={{ textShadow: '0 0 10px #4ADE8088', visibility: showResult ? 'visible' : 'hidden' }}>
         {a} × {b} = {a * b}
       </p>
     </div>
@@ -463,21 +465,27 @@ export function CombineBlocks({ a = 5, b = 3 }) {
 
 // Take-away: start with `a` blocks, `b` fade out, count what remains.
 // Take away: a tower of `a` cubes; the top `b` lift off and vanish, leaving a−b.
-export function TakeAwayBlocks({ a = 8, b = 3 }) {
+export function TakeAwayBlocks({ a = 8, b = 3, removed, showResult }) {
   const reduce = useReducedMotion();
   const ROSE = '#F472B6';
+  const timed = removed !== undefined;
+  const cueTransition = { duration: reduce ? 0 : 0.16 };
   return (
     <div className="flex items-center justify-center gap-6">
       <div className="flex flex-col-reverse items-center gap-[5px]">
         {Array.from({ length: a }, (_, i) => {
-          const gone = i >= a - b; // the top `b` cubes are taken away
+          const gone = i >= a - (removed ?? b); // take the top cubes first
+          const cuePose = gone ? { opacity: 0, scale: 0.5, y: -30 } : { opacity: 1, scale: 1, y: 0 };
+          const automatic = gone ? { opacity: [1, 1, 0], scale: [1, 1, 0.5], y: [0, 0, -30] } : {};
+          const automaticTiming = gone ? { delay: reduce ? 0 : 0.9 + (a - 1 - i) * 0.4, duration: 0.6, times: [0, 0.4, 1] } : {};
           return (
             <motion.div
               key={i}
               className="flex items-center justify-center rounded-md font-mono text-sm font-extrabold text-slate-900"
               style={{ width: 32, height: 32, ...cubeFace(ROSE) }}
-              animate={gone ? { opacity: [1, 1, 0], scale: [1, 1, 0.5], y: [0, 0, -30] } : {}}
-              transition={gone ? { delay: reduce ? 0 : 0.9 + (a - 1 - i) * 0.4, duration: 0.6, times: [0, 0.4, 1] } : {}}
+              aria-hidden={timed && gone}
+              animate={timed ? cuePose : automatic}
+              transition={timed ? cueTransition : automaticTiming}
             >
               {i + 1}
             </motion.div>
@@ -486,9 +494,10 @@ export function TakeAwayBlocks({ a = 8, b = 3 }) {
       </div>
       <motion.p
         className="font-mono text-2xl font-extrabold"
+        aria-hidden={showResult === false}
         initial={{ opacity: 0, x: -8 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ delay: reduce ? 0 : 0.9 + b * 0.4 + 0.5 }}
+        animate={showResult === false ? { opacity: 0, x: -8 } : { opacity: 1, x: 0 }}
+        transition={timed ? cueTransition : { delay: reduce ? 0 : 0.9 + b * 0.4 + 0.5 }}
       >
         <span style={{ color: ROSE, textShadow: `0 0 8px ${ROSE}88` }}>{a}</span>
         <span className="text-slate-500"> − </span>
@@ -501,7 +510,7 @@ export function TakeAwayBlocks({ a = 8, b = 3 }) {
 }
 
 // Share total into `groups` equal groups, dealt one at a time.
-export function ShareGroups({ total = 12, groups = 3 }) {
+export function ShareGroups({ total = 12, groups = 3, showResult }) {
   const reduce = useReducedMotion();
   const per = Math.floor(total / groups);
   const GROUP_C = ['#4ADE80', '#22D3EE', '#A78BFA', '#FFE066', '#F472B6', '#FB923C'];
@@ -523,8 +532,10 @@ export function ShareGroups({ total = 12, groups = 3 }) {
           </div>
         ))}
       </div>
-      <motion.p className="font-mono text-lg font-bold text-emerald-300" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-        transition={{ delay: reduce ? 0 : per * groups * 0.25 + 0.2 }} style={{ textShadow: '0 0 10px #4ADE8088' }}>
+      <motion.p className="font-mono text-lg font-bold text-emerald-300" aria-hidden={showResult === false}
+        initial={{ opacity: 0 }} animate={{ opacity: showResult === false ? 0 : 1 }}
+        transition={showResult === undefined ? { delay: reduce ? 0 : per * groups * 0.25 + 0.2 } : { duration: reduce ? 0 : 0.16 }}
+        style={{ textShadow: '0 0 10px #4ADE8088' }}>
         {total} ÷ {groups} = {per}
       </motion.p>
     </div>
@@ -656,7 +667,7 @@ export function EvenOddDots({ n = 6 }) {
 }
 
 // Skip counting: stones at 0, step, 2·step… with a token hopping across.
-export function SkipHops({ step = 5, count = 4 }) {
+export function SkipHops({ step = 5, count = 4, hops }) {
   const reduce = useReducedMotion();
   const vals = Array.from({ length: count }, (_, i) => step * (i + 1));
   const W = 360;
@@ -664,6 +675,8 @@ export function SkipHops({ step = 5, count = 4 }) {
   const x = (i) => PAD + (i / count) * (W - 2 * PAD);
   const Y = 70;
   const HOP = reduce ? 0 : 0.6;
+  const timed = hops !== undefined;
+  const hopDuration = reduce ? 0 : 0.16;
   const cx = [x(0)];
   const cy = [Y];
   for (let i = 1; i <= count; i++) {
@@ -679,23 +692,30 @@ export function SkipHops({ step = 5, count = 4 }) {
             <circle cx={x(i)} cy={Y} r="4" fill="#475569" />
             <motion.text x={x(i)} y={Y + 20} textAnchor="middle" fontSize="13" fontWeight="bold" fontFamily="JetBrains Mono"
               fill={i === 0 ? '#64748b' : '#A78BFA'}
-              initial={{ opacity: i === 0 ? 1 : 0 }} animate={{ opacity: 1 }} transition={{ delay: i * HOP }}>
+              aria-hidden={timed && i > hops}
+              initial={{ opacity: i === 0 ? 1 : 0 }}
+              animate={{ opacity: timed && i > hops ? 0 : 1 }}
+              transition={timed ? { duration: hopDuration } : { delay: i * HOP }}>
               {v}
             </motion.text>
           </g>
         ))}
-        {vals.map((_, i) => (
+        {vals.slice(0, hops ?? count).map((_, i) => (
           <motion.path key={i} d={`M ${x(i)} ${Y} Q ${(x(i) + x(i + 1)) / 2} ${Y - 40} ${x(i + 1)} ${Y}`}
             fill="none" stroke="#A78BFA" strokeWidth="2"
             initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 0.7 }}
-            transition={{ delay: i * HOP, duration: reduce ? 0 : HOP * 0.9 }} />
+            transition={timed ? { duration: hopDuration } : { delay: i * HOP, duration: reduce ? 0 : HOP * 0.9 }} />
         ))}
-        <motion.circle r="8" fill="#FFE066" stroke="#0e1014" strokeWidth="2"
-          initial={{ cx: x(0), cy: Y }} animate={{ cx, cy }}
-          transition={{ duration: reduce ? 0 : count * HOP, times: cx.map((_, i) => (cx.length > 1 ? i / (cx.length - 1) : 0)), ease: 'easeInOut' }}
+        <motion.circle key={hops} r="8" fill="#FFE066" stroke="#0e1014" strokeWidth="2"
+          initial={{ cx: x(timed ? Math.max(0, hops - 1) : 0), cy: Y }}
+          animate={timed ? { cx: x(hops), cy: hops && !reduce ? [Y, Y - 34, Y] : Y } : { cx, cy }}
+          transition={timed ? { duration: hopDuration, ease: 'easeInOut' }
+            : { duration: count * HOP, times: cx.map((_, i) => (cx.length > 1 ? i / (cx.length - 1) : 0)), ease: 'easeInOut' }}
           style={{ filter: 'drop-shadow(0 0 6px #FFE066)' }} />
       </svg>
-      <p className="font-mono text-base font-bold text-purple-300">+{step} each hop → {vals.join(', ')}</p>
+      <p className="font-mono text-base font-bold text-purple-300">
+        +{step} each hop{hops !== 0 && ` → ${vals.slice(0, hops ?? count).join(', ')}`}
+      </p>
     </div>
   );
 }
